@@ -40,11 +40,56 @@ export interface GeocodeResult {
   source: GeocodeSource;
 }
 
+/**
+ * A kért szemcsézettség (UX-026). A geokódoló eddig az első találatot feltétel nélkül
+ * elfogadta, ezért a `város + megye + ország` hármas önellentmondása — Budapest nem Pest
+ * megyében van — egy Dabas melletti tanyát adott vissza városként.
+ */
+export type GeocodeGranularity = 'city' | 'region' | 'country';
+
+/** Településszintű találat. Tanya, ház, üzlet és egyéb pont nem az. */
+const CITY_TYPES = new Set([
+  'city', 'town', 'village', 'municipality', 'borough', 'suburb', 'city_district', 'hamlet',
+]);
+const REGION_TYPES = new Set(['state', 'region', 'province', 'county', 'state_district']);
+const COUNTRY_TYPES = new Set(['country']);
+
+/** A Nominatim jsonv2 válaszának a szint eldöntéséhez használt mezői. */
+export interface GeocodeCandidate {
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+  addresstype?: string;
+  category?: string;
+  type?: string;
+  place_rank?: number;
+}
+
+/**
+ * Illeszkedik-e a találat a kért szinthez. A közigazgatási határ (`boundary/administrative`)
+ * rangsorral dől el: a Nominatim rangskáláján az ország 4, a megye 12 körül, a város 16,
+ * a falu 19–20, a tanya és a házszám 22 fölött van.
+ */
+export function matchesGranularity(candidate: GeocodeCandidate, want: GeocodeGranularity): boolean {
+  const addressType = (candidate.addresstype ?? '').toLowerCase();
+  const rank = typeof candidate.place_rank === 'number' ? candidate.place_rank : 30;
+  const isBoundary =
+    (candidate.category ?? '').toLowerCase() === 'boundary' &&
+    (candidate.type ?? '').toLowerCase() === 'administrative';
+
+  if (want === 'country') return COUNTRY_TYPES.has(addressType) || (isBoundary && rank <= 6);
+  if (want === 'region') return REGION_TYPES.has(addressType) || (isBoundary && rank <= 14);
+  return CITY_TYPES.has(addressType) || (isBoundary && rank <= 20);
+}
+
 /** One structured-geocoding provider (spec §6.3 `GeocodingAdapter.geocodeStructured`). */
 export interface GeocodeProvider {
   readonly key: string;
   /** Resolves one exact field combination; null when the provider has no match. Never throws. */
-  lookup(params: { country: string; state?: string; city?: string }): Promise<GeocodeResult | null>;
+  lookup(
+    params: { country: string; state?: string; city?: string },
+    want: GeocodeGranularity
+  ): Promise<GeocodeResult | null>;
 }
 
 // ── Nominatim ──────────────────────────────────────────────────────────────
@@ -75,11 +120,13 @@ function throttle<T>(task: () => Promise<T>): Promise<T> {
 
 export const nominatimProvider: GeocodeProvider = {
   key: 'nominatim',
-  lookup: (params) =>
+  lookup: (params, want) =>
     throttle(async () => {
       const url = new URL(NOMINATIM_ENDPOINT);
       url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('limit', '1');
+      // UX-026: öt találatot kérünk, hogy a szintnek megfelelő közül lehessen választani.
+      // Egyetlen találattal egy önellentmondó kérés (Budapest + Pest megye) rossz pontot adott.
+      url.searchParams.set('limit', '5');
       url.searchParams.set('addressdetails', '0');
       for (const [key, value] of Object.entries(params)) {
         if (value) url.searchParams.set(key, value);
@@ -100,7 +147,11 @@ export const nominatimProvider: GeocodeProvider = {
         const results: unknown = await response.json();
         if (!Array.isArray(results) || results.length === 0) return null;
 
-        const first = results[0] as { lat?: string; lon?: string; display_name?: string };
+        // A kért szinthez nem illő találat (tanya, ház, üzlet) nem város: inkább nincs
+        // eredmény, és a hívó szűkít egyet — így a pont nem kerül rossz helyre.
+        const first = (results as GeocodeCandidate[]).find((c) => matchesGranularity(c, want));
+        if (!first) return null;
+
         const lat = Number(first.lat);
         const lng = Number(first.lon);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
@@ -212,15 +263,15 @@ export async function geocodeLocation(
   const region = query.region?.trim() || '';
   const city = query.city?.trim() || '';
 
-  const attempts: { country: string; state?: string; city?: string }[] = [];
-  if (city && region) attempts.push({ country, state: region, city });
-  if (city) attempts.push({ country, city });
-  if (region) attempts.push({ country, state: region });
-  attempts.push({ country });
+  const attempts: { params: { country: string; state?: string; city?: string }; want: GeocodeGranularity }[] = [];
+  if (city && region) attempts.push({ params: { country, state: region, city }, want: 'city' });
+  if (city) attempts.push({ params: { country, city }, want: 'city' });
+  if (region) attempts.push({ params: { country, state: region }, want: 'region' });
+  attempts.push({ params: { country }, want: 'country' });
 
   let result: GeocodeResult | null = null;
-  for (const attempt of attempts) {
-    result = await provider.lookup(attempt);
+  for (const { params: attempt, want } of attempts) {
+    result = await provider.lookup(attempt, want);
     if (result) {
       // A country-only match is a country-level point, not the trip's place:
       // tag it approximate so the globe says so and the batch script refines it.
