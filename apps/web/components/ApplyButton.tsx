@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/useTranslation";
 import { applyToTrip, cancelApplication } from "@/app/(app)/trips/actions";
 import { Icon } from "@/components/Icon";
+import type { ApplicationClosedReason } from "@/lib/trips/application-window";
 
 type Participation = {
   id: string;
@@ -54,6 +55,10 @@ interface ApplyButtonProps {
   spotsLeft: number;
   isAuthenticated: boolean;
   participation: Participation;
+  /** UX-023: egy időpontos túránál a jelentkezés lezárult-e (határidő, dátum, állapot). */
+  closed?: boolean;
+  /** A lezárás oka, a felületi üzenethez. */
+  closedReason?: ApplicationClosedReason | null;
 }
 
 const selectable = (o: ApplySeriesOption) => !o.closed && !o.applied && (o.spotsLeft > 0 || o.requireApproval);
@@ -66,6 +71,8 @@ export function ApplyButton({
   spotsLeft,
   isAuthenticated,
   participation,
+  closed = false,
+  closedReason = null,
 }: ApplyButtonProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -267,6 +274,29 @@ export function ApplyButton({
         )}
       </div>
     ) : null;
+
+  // UX-023: lejárt határidejű vagy már lezajlott túrára nem lehet jelentkezni. A sorozatnál ezt
+  // időpontonként a `closed` mező viszi; egy időpontnál eddig semmi nem nézte, és a gomb aktív maradt.
+  if (!options && closed) {
+    const closedLabel =
+      closedReason === "deadline_passed"
+        ? t("trips.detail.applyClosedDeadline")
+        : closedReason === "trip_past"
+          ? t("trips.detail.applyClosedPast")
+          : t("trips.detail.applyClosed");
+    return (
+      <div className="space-y-3">
+        {removedNotice}
+        <p
+          data-testid="apply-closed"
+          className="flex items-center justify-center gap-2 w-full min-h-[48px] rounded-trevu bg-slate-100 px-4 text-center text-[15px] font-semibold text-navy-500"
+        >
+          <Icon name="lock" size={18} />
+          {closedLabel}
+        </p>
+      </div>
+    );
+  }
 
   if (!showForm) {
     return (

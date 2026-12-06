@@ -804,6 +804,9 @@ const hu = {
       withCostSharing: "Költségmegosztással",
       spotsLeft: "szabad hely",
       full: "Betelt",
+      applyClosed: "A jelentkezés lezárult",
+      applyClosedDeadline: "A jelentkezési határidő lejárt",
+      applyClosedPast: "Ez a túra már lezajlott",
       apply: "Jelentkezem",
       edit: "Szerkesztés",
       approval: "Jóváhagyás",
@@ -1219,6 +1222,8 @@ const hu = {
     errors: {
       tripNotFound: "A túra nem található.",
       tripNotAcceptingApplications: "Ez a túra jelenleg nem fogad jelentkezéseket.",
+      registrationDeadlinePassed: "A jelentkezési határidő lejárt.",
+      tripAlreadyStarted: "Ez a túra már lezajlott, jelentkezni nem lehet rá.",
       tripFull: "Sajnos a túra betelt.",
       alreadyApplied: "Már jelentkeztél erre a túrára.",
       cannotApplyOwnTrip: "Saját túrádra nem jelentkezhetsz.",

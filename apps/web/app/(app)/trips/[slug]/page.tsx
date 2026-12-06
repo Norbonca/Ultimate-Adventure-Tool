@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import { TutorialHelp } from "@/components/tutorials/TutorialHelp";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { applicationClosedReason, OPEN_TRIP_STATUSES } from "@/lib/trips/application-window";
 import Link from "next/link";
 import { fetchTripBySlug, fetchCategoryParametersForDisplay, fetchMyParticipation, fetchCrewPositions } from "../actions";
 import { CATEGORY_DISPLAY, DIFFICULTY_LEVELS } from "@/lib/categories";
@@ -208,7 +209,7 @@ export default async function TripDetailPage({ params }: TripDetailPageProps) {
     : [];
   const nowIso = new Date().toISOString();
   const todayIso = nowIso.slice(0, 10);
-  const OPEN_STATUSES = ["published", "registration_open"];
+  const OPEN_STATUSES: readonly string[] = OPEN_TRIP_STATUSES;
   const visitorDates = seriesTrips.filter(
     (s) => s.id === trip.id || (OPEN_STATUSES.includes(s.status) && (!s.start_date || s.start_date >= todayIso)),
   );
@@ -233,8 +234,24 @@ export default async function TripDetailPage({ params }: TripDetailPageProps) {
   };
   const seriesPriceLabel = (s: { price_amount: number | null; price_currency: string | null }) =>
     s.price_amount ? `${Number(s.price_amount).toFixed(0)} ${s.price_currency ?? ""}`.trim() : t("trips.detail.free");
-  const seriesClosed = (s: SeriesTrip) =>
-    !OPEN_STATUSES.includes(s.status) || (!!s.registration_deadline && s.registration_deadline < nowIso);
+  // UX-023: egy helyen eldöntve, hogy a túra fogad-e jelentkezést — a sorozat időpontjaira és
+  // az adatlap saját gombjára is ugyanez a szabály érvényes.
+  const now = new Date(nowIso);
+  const seriesClosedReason = (s: SeriesTrip) =>
+    applicationClosedReason(
+      { status: s.status, registrationDeadline: s.registration_deadline, startDate: s.start_date, endDate: s.end_date },
+      now,
+    );
+  const seriesClosed = (s: SeriesTrip) => seriesClosedReason(s) !== null;
+  const applyClosedReason = applicationClosedReason(
+    {
+      status: trip.status,
+      registrationDeadline: trip.registration_deadline as string | null,
+      startDate: trip.start_date,
+      endDate: trip.end_date,
+    },
+    now,
+  );
   const seriesSpots = (s: SeriesTrip) => Math.max(0, s.max_participants - (s.current_participants || 0));
   const applicantCount = new Map<string, number>();
   for (const row of seriesApplicants ?? []) applicantCount.set(row.trip_id, (applicantCount.get(row.trip_id) ?? 0) + 1);
@@ -631,6 +648,8 @@ export default async function TripDetailPage({ params }: TripDetailPageProps) {
                   spotsLeft={spotsLeft}
                   isAuthenticated={!!user}
                   participation={myParticipation as never}
+                  closed={applyClosedReason !== null}
+                  closedReason={applyClosedReason}
                 />
               )}
 

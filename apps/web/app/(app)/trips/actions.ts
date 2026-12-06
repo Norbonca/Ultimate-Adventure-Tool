@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin-client";
 import { revalidatePath } from "next/cache";
 import { getServerT } from "@/lib/i18n/server";
+import { applicationClosedReason, applicationClosedErrorKey } from "@/lib/trips/application-window";
 import { computeDefaultRequireApproval, getAutoApprovalThreshold } from "@/lib/system-settings";
 import { draftTripSchema, publishTripSchema } from "@/lib/trip-validation";
 import { countryCentroid, geocodeLocation } from "@/lib/geocoding";
@@ -828,7 +829,7 @@ export async function applyToTrip(
   // Trip betöltés — validáció
   const { data: trip, error: tripErr } = await supabase
     .from("trips")
-    .select("id, organizer_id, status, require_approval, max_participants, current_participants")
+    .select("id, organizer_id, status, require_approval, max_participants, current_participants, registration_deadline, start_date, end_date")
     .eq("id", tripId)
     .maybeSingle();
 
@@ -840,8 +841,16 @@ export async function applyToTrip(
     return { ok: false, error: t("trips.errors.cannotApplyOwnTrip") };
   }
 
-  if (!["published", "registration_open"].includes(trip.status)) {
-    return { ok: false, error: t("trips.errors.tripNotAcceptingApplications") };
+  // UX-023: a határidő és a dátum is kapu, nem csak az állapot. Korábban a lejárt
+  // határidejű és a már lezajlott túrára is sikerrel lement a jelentkezés.
+  const closedReason = applicationClosedReason({
+    status: trip.status,
+    registrationDeadline: trip.registration_deadline,
+    startDate: trip.start_date,
+    endDate: trip.end_date,
+  });
+  if (closedReason) {
+    return { ok: false, error: t(applicationClosedErrorKey(closedReason) as Parameters<typeof t>[0]) };
   }
 
   if (applicationText && applicationText.length > 5000) {

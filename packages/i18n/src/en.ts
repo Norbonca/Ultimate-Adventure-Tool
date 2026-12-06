@@ -786,6 +786,9 @@ const en: TranslationKeys = {
       free: "Free",
       withCostSharing: "With cost sharing",
       spotsLeft: "spots left",
+      applyClosed: "Applications are closed",
+      applyClosedDeadline: "The application deadline has passed",
+      applyClosedPast: "This trip has already taken place",
       full: "Full",
       apply: "Apply",
       edit: "Edit",
@@ -1183,6 +1186,8 @@ const en: TranslationKeys = {
     errors: {
       tripNotFound: "Trip not found.",
       tripNotAcceptingApplications: "This trip is not accepting applications right now.",
+      registrationDeadlinePassed: "The application deadline has passed.",
+      tripAlreadyStarted: "This trip has already taken place, applications are closed.",
       tripFull: "Sorry, this trip is full.",
       alreadyApplied: "You have already applied to this trip.",
       cannotApplyOwnTrip: "You cannot apply to your own trip.",
