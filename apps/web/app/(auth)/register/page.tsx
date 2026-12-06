@@ -6,6 +6,7 @@ import { BrandHead, BrandWordmark } from "@/components/brand/BrandMark";
 import { BrandIcon } from "@/lib/brand-icons";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorKey } from "@/lib/auth-error";
+import { readRedirectParam } from "@/lib/safe-redirect";
 import type { TranslationKey } from "@uat/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,12 +30,15 @@ export default function RegisterPage() {
   const supabase = createClient();
   const { t, locale } = useTranslation();
 
+  // UX-025: a hívó oldal `?redirect=` paramétere dönti el, hova lépünk regisztráció után.
+  const afterAuth = () => readRedirectParam(typeof window === "undefined" ? "" : window.location.search);
+
   useEffect(() => {
     fetch("/api/v1/auth/check")
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d?.authenticated) {
-          router.push("/dashboard");
+          router.push(afterAuth());
         } else {
           setCheckingAuth(false);
         }
@@ -64,7 +68,7 @@ export default function RegisterPage() {
           // a regisztráló nyelve — a megerősítő levél és a profil nyelve ehhez igazodhat
           locale,
         },
-        emailRedirectTo: `${window.location.origin}/callback`,
+        emailRedirectTo: `${window.location.origin}/callback?redirect=${encodeURIComponent(afterAuth())}`,
       },
     });
 
@@ -72,7 +76,7 @@ export default function RegisterPage() {
       setError(authErrorKey(error));
       setLoading(false);
     } else {
-      router.push("/dashboard");
+      router.push(afterAuth());
     }
   };
 
@@ -81,7 +85,7 @@ export default function RegisterPage() {
     setError(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/callback` },
+      options: { redirectTo: `${window.location.origin}/callback?redirect=${encodeURIComponent(afterAuth())}` },
     });
     if (error) {
       setError(authErrorKey(error));
