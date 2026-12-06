@@ -227,6 +227,12 @@ const hu = {
   // ============================================================================
   // Navigation
   // ============================================================================
+  notFound: {
+    kicker: "404 · Nem található",
+    title: "Ez az útvonal nem létezik",
+    body: "Vagy sosem létezett, vagy már nem nyilvános. Ha egy túrát kerestél, elképzelhető, hogy a szervező levette, vagy még nem tette közzé.",
+    hint: "Ha hivatkozásból érkeztél és jó a cím, írj a szervezőnek — a túra lehet, hogy csak a csapat tagjainak látszik.",
+  },
   nav: {
     menuLabel: "Navigációs menü",
     features: "Funkciók",

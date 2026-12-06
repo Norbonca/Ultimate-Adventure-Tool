@@ -228,6 +228,12 @@ const en: TranslationKeys = {
   // ============================================================================
   // Navigation
   // ============================================================================
+  notFound: {
+    kicker: "404 · Not found",
+    title: "This route does not exist",
+    body: "Either it never did, or it is no longer public. If you were looking for a trip, the organizer may have taken it down or not published it yet.",
+    hint: "If you arrived from a link and the address is right, write to the organizer — the trip may only be visible to the crew.",
+  },
   nav: {
     menuLabel: "Navigation menu",
     features: "Features",
