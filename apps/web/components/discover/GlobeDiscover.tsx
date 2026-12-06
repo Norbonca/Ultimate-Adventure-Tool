@@ -234,12 +234,6 @@ export default function GlobeDiscover({ onRequestListView }: GlobeDiscoverProps 
   // Re-mounted on locale change: the container markup carries translated
   // strings, so a language switch rebuilds the globe (cheap, tiles are cached
   // by the browser).
-  // UX-027: a WebGL hiányát a renderer indítása előtt nézzük meg, hogy a felhasználó pontos
-  // üzenetet kapjon, ne a betöltési hibát.
-  useEffect(() => {
-    if (state === 'loading' && !hasWebGlSupport()) setState('unsupported');
-  }, [state]);
-
   useEffect(() => {
     if (state !== 'ready' || !payload) return;
     const container = containerRef.current;
@@ -249,6 +243,13 @@ export default function GlobeDiscover({ onRequestListView }: GlobeDiscoverProps 
     container.innerHTML = markup;
 
     (async () => {
+      // UX-027: a WebGL hiányát a renderer indítása előtt nézzük meg, hogy a felhasználó pontos
+      // üzenetet kapjon, ne a betöltési hibát. A vizsgálat az effekt aszinkron ágában fut, nem a
+      // törzsében (react-hooks/set-state-in-effect, vö. PR #58).
+      if (!hasWebGlSupport()) {
+        setState('unsupported');
+        return;
+      }
       try {
         const { mountGlobe } = await import('./terepgomb');
         if (cancelled) return;
