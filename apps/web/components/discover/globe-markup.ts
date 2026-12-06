@@ -7,6 +7,8 @@
  * the renderer (`terepgomb.js`) looks them up with `#tg-<id>`.
  */
 
+import { BRAND } from "@uat/config";
+
 export interface GlobeMarkupStrings {
   loading: string;
   kicker: string;
@@ -38,7 +40,7 @@ export function buildGlobeMarkup(s: GlobeMarkupStrings, attributions: GlobeAttri
   <div id="tg-card"></div>
 
   <div class="tg-topbar">
-    <span class="tg-brand">tre<em>vu</em></span>
+    <span class="tg-brand">${esc(BRAND.name)}</span>
     <span class="mono tg-kicker">${esc(s.kicker)}</span>
     <span class="tg-spacer"></span>
     <button type="button" class="btn" id="tg-gyro" aria-pressed="false">${esc(s.gyro)}</button>
