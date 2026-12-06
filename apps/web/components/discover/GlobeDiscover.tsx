@@ -16,15 +16,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/lib/i18n/useTranslation';
-import { StateTemplate } from '@/components/ui';
+import { Button, StateTemplate } from '@/components/ui';
 import { GLOBE_ATLAS_ATTRIBUTION, GLOBE_ATLAS_URL, getGlobeTileProvider } from '@/lib/globe-tiles';
+import { hasWebGlSupport } from '@/lib/webgl';
 import { buildGlobeMarkup } from './globe-markup';
 import { containGlobeWheel } from './globe-wheel';
 import type { GlobeCategory, GlobeMarker, GlobePayload, GlobeRoutes, GlobeStrings, GlobeTrip, TerepgombInstance } from './terepgomb';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globe.css';
 
-type LoadState = 'loading' | 'ready' | 'error';
+type LoadState = 'loading' | 'ready' | 'error' | 'unsupported';
 
 /** A keret legkisebb magassága — nagyon alacsony ablakban inkább görgethető legyen, mint használhatatlan. */
 const MIN_FRAME_HEIGHT = 480;
@@ -82,7 +83,12 @@ function toGlobeTrip(marker: GlobeMarker, locale: string, t: Translate): GlobeTr
   };
 }
 
-export default function GlobeDiscover() {
+export interface GlobeDiscoverProps {
+  /** UX-027: kivezető út, ha a böngésző nem tudja megjeleníteni a 3D térképet. */
+  onRequestListView?: () => void;
+}
+
+export default function GlobeDiscover({ onRequestListView }: GlobeDiscoverProps = {}) {
   const { t, locale } = useTranslation();
   const router = useRouter();
 
@@ -228,6 +234,12 @@ export default function GlobeDiscover() {
   // Re-mounted on locale change: the container markup carries translated
   // strings, so a language switch rebuilds the globe (cheap, tiles are cached
   // by the browser).
+  // UX-027: a WebGL hiányát a renderer indítása előtt nézzük meg, hogy a felhasználó pontos
+  // üzenetet kapjon, ne a betöltési hibát.
+  useEffect(() => {
+    if (state === 'loading' && !hasWebGlSupport()) setState('unsupported');
+  }, [state]);
+
   useEffect(() => {
     if (state !== 'ready' || !payload) return;
     const container = containerRef.current;
@@ -278,6 +290,27 @@ export default function GlobeDiscover() {
   }, [state, payload, locale, markup]);
 
   // ── render ──────────────────────────────────────────────────────────────
+  // UX-027: a MapLibre WebGL-t igényel. Enélkül a renderer indításkor elszáll, és a felhasználó
+  // a „nem töltődtek be” üzenetet kapta — holott nem a betöltés hibázott, hanem a böngésző nem
+  // tudja megjeleníteni. A két eset azóta külön szöveget kap, és van belőle kivezető út.
+  if (state === 'unsupported') {
+    return (
+      <StateTemplate
+        variant="empty"
+        title={t('discover.globe.unsupportedTitle')}
+        description={t('discover.globe.unsupportedHint')}
+        className="my-8"
+        actions={
+          onRequestListView ? (
+            <Button variant="outline" onClick={onRequestListView}>
+              {t('discover.globe.unsupportedAction')}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+
   if (state === 'error') {
     return (
       <StateTemplate
@@ -285,6 +318,13 @@ export default function GlobeDiscover() {
         title={t('discover.globe.errorTitle')}
         description={t('discover.globe.errorHint')}
         className="my-8"
+        actions={
+          onRequestListView ? (
+            <Button variant="outline" onClick={onRequestListView}>
+              {t('discover.globe.unsupportedAction')}
+            </Button>
+          ) : undefined
+        }
       />
     );
   }

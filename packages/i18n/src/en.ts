@@ -1480,6 +1480,7 @@ const en: TranslationKeys = {
       errorHint: "Refresh the page, or switch to list view.",
       unsupportedTitle: "This browser cannot render the 3D map",
       unsupportedHint: "The 3D view needs WebGL. Switch to list view.",
+      unsupportedAction: "Switch to list view",
       kicker: "3D map",
       gyro: "Gyro",
       worldView: "Whole planet",

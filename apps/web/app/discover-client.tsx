@@ -556,7 +556,7 @@ export default function DiscoverClient({
             </div>
             {viewToggle}
           </div>
-          <GlobeDiscover />
+          <GlobeDiscover onRequestListView={() => changeView('list')} />
         </main>
       ) : (
         <>

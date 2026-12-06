@@ -1516,6 +1516,7 @@ const hu = {
       errorHint: "Frissítsd az oldalt, vagy válts lista nézetre.",
       unsupportedTitle: "Ez a böngésző nem tudja megjeleníteni a 3D térképet",
       unsupportedHint: "A 3D nézethez WebGL kell. Válts lista nézetre.",
+      unsupportedAction: "Váltás lista nézetre",
       kicker: "3D térkép",
       gyro: "Gyro",
       worldView: "Teljes bolygó",
