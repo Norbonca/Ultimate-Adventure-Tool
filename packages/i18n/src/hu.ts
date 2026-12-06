@@ -227,6 +227,12 @@ const hu = {
   // ============================================================================
   // Navigation
   // ============================================================================
+  notFound: {
+    kicker: "404 · Nem található",
+    title: "Ez az útvonal nem létezik",
+    body: "Vagy sosem létezett, vagy már nem nyilvános. Ha egy túrát kerestél, elképzelhető, hogy a szervező levette, vagy még nem tette közzé.",
+    hint: "Ha hivatkozásból érkeztél és jó a cím, írj a szervezőnek — a túra lehet, hogy csak a csapat tagjainak látszik.",
+  },
   nav: {
     menuLabel: "Navigációs menü",
     features: "Funkciók",
@@ -804,6 +810,9 @@ const hu = {
       withCostSharing: "Költségmegosztással",
       spotsLeft: "szabad hely",
       full: "Betelt",
+      applyClosed: "A jelentkezés lezárult",
+      applyClosedDeadline: "A jelentkezési határidő lejárt",
+      applyClosedPast: "Ez a túra már lezajlott",
       apply: "Jelentkezem",
       edit: "Szerkesztés",
       approval: "Jóváhagyás",
@@ -1219,6 +1228,8 @@ const hu = {
     errors: {
       tripNotFound: "A túra nem található.",
       tripNotAcceptingApplications: "Ez a túra jelenleg nem fogad jelentkezéseket.",
+      registrationDeadlinePassed: "A jelentkezési határidő lejárt.",
+      tripAlreadyStarted: "Ez a túra már lezajlott, jelentkezni nem lehet rá.",
       tripFull: "Sajnos a túra betelt.",
       alreadyApplied: "Már jelentkeztél erre a túrára.",
       cannotApplyOwnTrip: "Saját túrádra nem jelentkezhetsz.",
@@ -1511,6 +1522,7 @@ const hu = {
       errorHint: "Frissítsd az oldalt, vagy válts lista nézetre.",
       unsupportedTitle: "Ez a böngésző nem tudja megjeleníteni a 3D térképet",
       unsupportedHint: "A 3D nézethez WebGL kell. Válts lista nézetre.",
+      unsupportedAction: "Váltás lista nézetre",
       kicker: "3D térkép",
       gyro: "Gyro",
       worldView: "Teljes bolygó",

@@ -59,10 +59,30 @@ const MIN_INTERVAL_MS = 1100;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-async function queryNominatim(params) {
+// UX-026: a kért szinthez nem illő találat (tanya, ház, üzlet) nem város. Ugyanaz a szabály,
+// mint az `apps/web/lib/geocoding.ts` `matchesGranularity` függvényében — a két helyet együtt
+// kell módosítani (ez a fájl a lib szűkítési stratégiáját tükrözi).
+const CITY_TYPES = new Set([
+  "city", "town", "village", "municipality", "borough", "suburb", "city_district", "hamlet",
+]);
+const REGION_TYPES = new Set(["state", "region", "province", "county", "state_district"]);
+
+function matchesGranularity(candidate, want) {
+  const addressType = (candidate.addresstype ?? "").toLowerCase();
+  const rank = typeof candidate.place_rank === "number" ? candidate.place_rank : 30;
+  const isBoundary =
+    (candidate.category ?? "").toLowerCase() === "boundary" &&
+    (candidate.type ?? "").toLowerCase() === "administrative";
+
+  if (want === "country") return addressType === "country" || (isBoundary && rank <= 6);
+  if (want === "region") return REGION_TYPES.has(addressType) || (isBoundary && rank <= 14);
+  return CITY_TYPES.has(addressType) || (isBoundary && rank <= 20);
+}
+
+async function queryNominatim(params, want) {
   const url = new URL(NOMINATIM_ENDPOINT);
   url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "1");
+  url.searchParams.set("limit", "5");
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 
   const response = await fetch(url, {
@@ -74,10 +94,13 @@ async function queryNominatim(params) {
   const results = await response.json();
   if (!Array.isArray(results) || results.length === 0) return null;
 
-  const lat = Number(results[0].lat);
-  const lng = Number(results[0].lon);
+  const hit = results.find((candidate) => matchesGranularity(candidate, want));
+  if (!hit) return null;
+
+  const lat = Number(hit.lat);
+  const lng = Number(hit.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), displayName: results[0].display_name };
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), displayName: hit.display_name };
 }
 
 async function geocode(trip) {
@@ -86,14 +109,14 @@ async function geocode(trip) {
   const city = (trip.location_city || "").trim();
 
   const attempts = [];
-  if (city && region) attempts.push({ country, state: region, city });
-  if (city) attempts.push({ country, city });
-  if (region) attempts.push({ country, state: region });
+  if (city && region) attempts.push({ params: { country, state: region, city }, want: "city" });
+  if (city) attempts.push({ params: { country, city }, want: "city" });
+  if (region) attempts.push({ params: { country, state: region }, want: "region" });
 
-  for (const attempt of attempts) {
+  for (const { params: attempt, want } of attempts) {
     await sleep(MIN_INTERVAL_MS);
     try {
-      const result = await queryNominatim(attempt);
+      const result = await queryNominatim(attempt, want);
       if (result) return result;
     } catch (error) {
       console.warn(`  ! ${trip.slug}: ${error.message}`);

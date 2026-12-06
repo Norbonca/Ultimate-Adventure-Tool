@@ -228,6 +228,12 @@ const en: TranslationKeys = {
   // ============================================================================
   // Navigation
   // ============================================================================
+  notFound: {
+    kicker: "404 · Not found",
+    title: "This route does not exist",
+    body: "Either it never did, or it is no longer public. If you were looking for a trip, the organizer may have taken it down or not published it yet.",
+    hint: "If you arrived from a link and the address is right, write to the organizer — the trip may only be visible to the crew.",
+  },
   nav: {
     menuLabel: "Navigation menu",
     features: "Features",
@@ -786,6 +792,9 @@ const en: TranslationKeys = {
       free: "Free",
       withCostSharing: "With cost sharing",
       spotsLeft: "spots left",
+      applyClosed: "Applications are closed",
+      applyClosedDeadline: "The application deadline has passed",
+      applyClosedPast: "This trip has already taken place",
       full: "Full",
       apply: "Apply",
       edit: "Edit",
@@ -1183,6 +1192,8 @@ const en: TranslationKeys = {
     errors: {
       tripNotFound: "Trip not found.",
       tripNotAcceptingApplications: "This trip is not accepting applications right now.",
+      registrationDeadlinePassed: "The application deadline has passed.",
+      tripAlreadyStarted: "This trip has already taken place, applications are closed.",
       tripFull: "Sorry, this trip is full.",
       alreadyApplied: "You have already applied to this trip.",
       cannotApplyOwnTrip: "You cannot apply to your own trip.",
@@ -1475,6 +1486,7 @@ const en: TranslationKeys = {
       errorHint: "Refresh the page, or switch to list view.",
       unsupportedTitle: "This browser cannot render the 3D map",
       unsupportedHint: "The 3D view needs WebGL. Switch to list view.",
+      unsupportedAction: "Switch to list view",
       kicker: "3D map",
       gyro: "Gyro",
       worldView: "Whole planet",
